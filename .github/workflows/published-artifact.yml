@@ -1,0 +1,44 @@
+# Guard what the public demo actually publishes.
+#
+# This repository is one self-contained HTML file served at
+# https://giarcgnuoy.github.io/mddf-portal-demo/ — built elsewhere and pasted
+# in. That makes its risks different from the source repository's, and it makes
+# CodeQL close to useless here: scanning a 950 KB bundled React artifact
+# reports on library code nobody wrote and buries anything real.
+#
+# What matters about this file is that **it is on the public internet and every
+# person in it must be synthetic** (MD-POL-205-01), that it depends on nobody
+# else's servers, and that nothing secret-shaped ever rides along in a paste.
+#
+# `check-published.py` asserts all of that. It has no dependencies and takes
+# about a second.
+
+name: Published artifact
+
+on:
+  push:
+  pull_request:
+  # Every paste of a new build is a push, so this fires on exactly the event
+  # that can introduce the problem.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: The file this repository serves
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check the published artifact
+        run: python3 check-published.py index.html
